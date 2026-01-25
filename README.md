@@ -15,3 +15,9 @@ Designed to work on all devices and platforms without external libraries.
 - Saves position using localStorage
 - Responsive for mobile and desktop
 - No dependencies
+
+---
+
+## Demo
+
+You can see it live here: [Live Demo](https://whatsapp-floating-button.vercel.app)
