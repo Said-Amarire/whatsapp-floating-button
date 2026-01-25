@@ -1,4 +1,4 @@
-# whatsapp-floating-button
+# whatsapp floating button
 
 A simple WhatsApp floating button that can be dragged and stays fixed on screen.  
 Designed to work on all devices and platforms without external libraries.
