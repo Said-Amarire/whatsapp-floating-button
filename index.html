@@ -1,11 +1,11 @@
-<div id="whatsapp-button">
-  <a href="https://wa.me/212772420252?text=Hello%20Amarire!" target="_blank" id="whatsapp-link">
+<div id="ad-whatsapp-button">
+  <a href="https://wa.me/212772420252?text=Hello%20Amarire!" target="_blank" id="ad-whatsapp-link">
     <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
   </a>
 </div>
 
 <style>
-  #whatsapp-button {
+  #ad-whatsapp-button {
     position: fixed !important;
     left: 10px;
     bottom: 10px;
@@ -16,12 +16,12 @@
     will-change: left, bottom;
   }
 
-  #whatsapp-button.dragging {
+  #ad-whatsapp-button.dragging {
     transition: none !important;
     cursor: grabbing;
   }
 
-  #whatsapp-button a {
+  #ad-whatsapp-button a {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -32,31 +32,46 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     text-decoration: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
   }
 
-  #whatsapp-button a:hover {
+  #ad-whatsapp-button a::after {
+    content: "AD";
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #000;
+    color: #fff;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 2px 4px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  #ad-whatsapp-button a:hover {
     transform: scale(1.08);
     box-shadow: 0 6px 16px rgba(0,0,0,0.4);
   }
 
-  #whatsapp-button img {
+  #ad-whatsapp-button img {
     width: 34px;
     height: 34px;
     pointer-events: none;
   }
 
   @media (max-width: 768px) {
-    #whatsapp-button {
+    #ad-whatsapp-button {
       left: 6px;
       bottom: 70px;
     }
 
-    #whatsapp-button a {
+    #ad-whatsapp-button a {
       width: 52px;
       height: 52px;
     }
 
-    #whatsapp-button img {
+    #ad-whatsapp-button img {
       width: 28px;
       height: 28px;
     }
@@ -64,8 +79,8 @@
 </style>
 
 <script>
-const btn = document.getElementById('whatsapp-button');
-const link = document.getElementById('whatsapp-link');
+const btn = document.getElementById('ad-whatsapp-button');
+const link = document.getElementById('ad-whatsapp-link');
 
 let isDragging = false;
 let hasMoved = false;
@@ -75,7 +90,7 @@ let rafId = null;
 let halfW = 0;
 let halfH = 0;
 
-const saved = JSON.parse(localStorage.getItem('whatsappButtonPosition'));
+const saved = JSON.parse(localStorage.getItem('ad-whatsappButtonPosition'));
 if (saved) {
   btn.style.left = saved.left + 'px';
   btn.style.bottom = saved.bottom + 'px';
@@ -97,7 +112,7 @@ function applyPosition(left, bottom) {
   btn.style.bottom = b + 'px';
 
   localStorage.setItem(
-    'whatsappButtonPosition',
+    'ad-whatsappButtonPosition',
     JSON.stringify({ left: l, bottom: b })
   );
 }
