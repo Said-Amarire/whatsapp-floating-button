@@ -1,6 +1,6 @@
 <div id="ad-whatsapp-button">
-  <a href="https://wa.me/212772420252?text=Hello%20Amarire!" target="_blank" id="ad-whatsapp-link">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
+  <a href="https://wa.me/212772420252?text=Hello%20Amarire!" target="_blank" rel="noopener noreferrer" id="ad-whatsapp-link" draggable="false">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp" width="34" height="34" decoding="async">
   </a>
 </div>
 
@@ -13,12 +13,14 @@
     cursor: grab;
     touch-action: none;
     user-select: none;
-    will-change: left, bottom;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    backface-visibility: hidden;
   }
 
   #ad-whatsapp-button.dragging {
-    transition: none !important;
     cursor: grabbing;
+    will-change: transform;
   }
 
   #ad-whatsapp-button a {
@@ -29,7 +31,7 @@
     height: 60px;
     background-color: #25D366;
     border-radius: 50%;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     text-decoration: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     position: relative;
@@ -37,7 +39,12 @@
 
   #ad-whatsapp-button a:hover {
     transform: scale(1.08);
-    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  #ad-whatsapp-button.dragging a {
+    transform: none !important;
+    transition: none !important;
   }
 
   #ad-whatsapp-button img {
@@ -65,131 +72,116 @@
 </style>
 
 <script>
-const btn = document.getElementById('ad-whatsapp-button');
-const link = document.getElementById('ad-whatsapp-link');
+(function () {
+  'use strict';
+  const btn = document.getElementById('ad-whatsapp-button');
+  const link = document.getElementById('ad-whatsapp-link');
+  if (!btn || !link) return;
 
-let isDragging = false;
-let hasMoved = false;
-let pressTimer = null;
-let rafId = null;
+  const KEY = 'ad-whatsappButtonPosition';
+  let active = false, moved = false, raf = 0, resizeT = 0;
+  let startX = 0, startY = 0, startL = 0, startB = 0, maxL = 0, maxB = 0, dx = 0, dy = 0;
 
-let halfW = 0;
-let halfH = 0;
+  const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
 
-const saved = JSON.parse(localStorage.getItem('ad-whatsappButtonPosition'));
-if (saved) {
-  btn.style.left = saved.left + 'px';
-  btn.style.bottom = saved.bottom + 'px';
-}
+  function setPos(l, b, save) {
+    const ml = Math.max(0, window.innerWidth - btn.offsetWidth);
+    const mb = Math.max(0, window.innerHeight - btn.offsetHeight);
+    const fl = Math.round(clamp(l, 0, ml));
+    const fb = Math.round(clamp(b, 0, mb));
+    btn.style.left = fl + 'px';
+    btn.style.bottom = fb + 'px';
+    if (save) {
+      try { localStorage.setItem(KEY, JSON.stringify({ left: fl, bottom: fb })); } catch (e) {}
+    }
+  }
 
-function clamp(val, min, max) {
-  return Math.max(min, Math.min(val, max));
-}
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw && raw.length < 100) {
+      const s = JSON.parse(raw);
+      if (s && Number.isFinite(s.left) && Number.isFinite(s.bottom)) setPos(s.left, s.bottom, false);
+    }
+  } catch (e) {}
 
-function applyPosition(left, bottom) {
-  const rect = btn.getBoundingClientRect();
-  const maxLeft = window.innerWidth - rect.width;
-  const maxBottom = window.innerHeight - rect.height;
+  function onMove(e) {
+    if (!active) return;
+    const p = e.touches ? e.touches[0] : e;
+    if (!p) return;
+    const rx = p.clientX - startX;
+    const ry = p.clientY - startY;
+    if (!moved) {
+      if (Math.abs(rx) < 4 && Math.abs(ry) < 4) return;
+      moved = true;
+      btn.classList.add('dragging');
+    }
+    if (e.cancelable) e.preventDefault();
+    dx = clamp(rx, -startL, maxL - startL);
+    dy = clamp(ry, startB - maxB, startB);
+    if (!raf) {
+      raf = requestAnimationFrame(() => {
+        btn.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+        raf = 0;
+      });
+    }
+  }
 
-  const l = clamp(left, 0, maxLeft);
-  const b = clamp(bottom, 0, maxBottom);
-
-  btn.style.left = l + 'px';
-  btn.style.bottom = b + 'px';
-
-  localStorage.setItem(
-    'ad-whatsappButtonPosition',
-    JSON.stringify({ left: l, bottom: b })
-  );
-}
-
-function scheduleMove(left, bottom) {
-  if (rafId) cancelAnimationFrame(rafId);
-
-  rafId = requestAnimationFrame(() => {
-    applyPosition(left, bottom);
-    rafId = null;
-  });
-}
-
-btn.addEventListener('mousedown', (e) => {
-  e.preventDefault();
-  hasMoved = false;
-
-  const rect = btn.getBoundingClientRect();
-  halfW = rect.width / 2;
-  halfH = rect.height / 2;
-
-  pressTimer = setTimeout(() => {
-    isDragging = true;
-    btn.classList.add('dragging');
-  }, 140);
-});
-
-document.addEventListener('mousemove', (e) => {
-  if (!isDragging) return;
-
-  hasMoved = true;
-
-  const left = e.clientX - halfW;
-  const bottom = (window.innerHeight - e.clientY) - halfH;
-
-  scheduleMove(left, bottom);
-});
-
-document.addEventListener('mouseup', () => {
-  clearTimeout(pressTimer);
-
-  if (isDragging) {
-    isDragging = false;
+  function onEnd() {
+    if (!active) return;
+    active = false;
+    toggleListeners(false);
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
     btn.classList.remove('dragging');
+    if (moved) {
+      btn.style.transform = '';
+      setPos(startL + dx, startB - dy, true);
+      setTimeout(() => { moved = false; }, 50);
+    }
   }
-});
 
-link.addEventListener('click', (e) => {
-  if (hasMoved || isDragging) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+  function toggleListeners(on) {
+    const fn = on ? 'addEventListener' : 'removeEventListener';
+    document[fn]('mousemove', onMove);
+    document[fn]('mouseup', onEnd);
+    document[fn]('touchmove', onMove, { passive: false });
+    document[fn]('touchend', onEnd);
+    document[fn]('touchcancel', onEnd);
+    window[fn]('blur', onEnd);
   }
-});
 
-btn.addEventListener('touchstart', (e) => {
-  hasMoved = false;
+  function onStart(e) {
+    if (e.button && e.button !== 0) return;
+    const p = e.touches ? e.touches[0] : e;
+    const r = btn.getBoundingClientRect();
+    active = true;
+    moved = false;
+    dx = dy = 0;
+    startX = p.clientX;
+    startY = p.clientY;
+    startL = r.left;
+    startB = window.innerHeight - r.bottom;
+    maxL = Math.max(0, window.innerWidth - r.width);
+    maxB = Math.max(0, window.innerHeight - r.height);
+    toggleListeners(true);
+  }
 
-  const rect = btn.getBoundingClientRect();
-  halfW = rect.width / 2;
-  halfH = rect.height / 2;
+  btn.addEventListener('mousedown', onStart);
+  btn.addEventListener('touchstart', onStart, { passive: true });
 
-  const t = e.touches[0];
+  link.addEventListener('click', (e) => {
+    if (moved) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      moved = false;
+    }
+  }, true);
 
-  pressTimer = setTimeout(() => {
-    isDragging = true;
-    btn.classList.add('dragging');
-  }, 140);
-}, { passive: true });
-
-btn.addEventListener('touchmove', (e) => {
-  if (!isDragging) return;
-
-  hasMoved = true;
-  const t = e.touches[0];
-
-  const left = t.clientX - halfW;
-  const bottom = (window.innerHeight - t.clientY) - halfH;
-
-  scheduleMove(left, bottom);
-}, { passive: true });
-
-btn.addEventListener('touchend', () => {
-  clearTimeout(pressTimer);
-  isDragging = false;
-  btn.classList.remove('dragging');
-});
-
-window.addEventListener('resize', () => {
-  const rect = btn.getBoundingClientRect();
-  const left = rect.left;
-  const bottom = window.innerHeight - rect.bottom;
-  applyPosition(left, bottom);
-});
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => {
+      const r = btn.getBoundingClientRect();
+      setPos(r.left, window.innerHeight - r.bottom, false);
+    }, 100);
+  }, { passive: true });
+})();
 </script>
