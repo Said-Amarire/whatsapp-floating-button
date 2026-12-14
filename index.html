@@ -55,8 +55,9 @@
 
   @media (max-width: 768px) {
     #ad-whatsapp-button {
-      left: 6px;
-      bottom: 70px;
+      left: 12px;
+      bottom: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     }
 
     #ad-whatsapp-button a {
@@ -100,7 +101,9 @@
     const raw = localStorage.getItem(KEY);
     if (raw && raw.length < 100) {
       const s = JSON.parse(raw);
-      if (s && Number.isFinite(s.left) && Number.isFinite(s.bottom)) setPos(s.left, s.bottom, false);
+      if (s && typeof s.left === 'number' && isFinite(s.left) && typeof s.bottom === 'number' && isFinite(s.bottom)) {
+        setPos(s.left, s.bottom, false);
+      }
     }
   } catch (e) {}
 
